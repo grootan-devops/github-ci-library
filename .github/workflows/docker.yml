@@ -370,7 +370,7 @@ jobs:
       contents: read
       packages: write
     container:
-      image: grootantech/toolkit:2.2.0
+      image: grootantech/toolkit:2.3.0
     steps:
       - name: Checkout CI Library
         uses: actions/checkout@v7
