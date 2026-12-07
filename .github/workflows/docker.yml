@@ -192,7 +192,7 @@ jobs:
           PYTHON_312_MICRO_BASE_IMAGE: grootantech/micro-python-3-12:1.2.1
           NODE_JS_24_MICRO_BASE_IMAGE: grootantech/micro-node-24:1.2.1
           JAVA_25_MICRO_BASE_IMAGE: grootantech/micro-java-25:1.3.1
-          TOOLKIT_BUILD_IMAGE: grootantech/toolkit:2.1.0
+          TOOLKIT_BUILD_IMAGE: grootantech/toolkit:2.4.0
         run: |
           set -euo pipefail
           {
@@ -370,7 +370,7 @@ jobs:
       contents: read
       packages: write
     container:
-      image: grootantech/toolkit:2.3.0
+      image: grootantech/toolkit:2.4.0
     steps:
       - name: Checkout CI Library
         uses: actions/checkout@v7
