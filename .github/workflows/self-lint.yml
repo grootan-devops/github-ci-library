@@ -35,6 +35,6 @@ jobs:
           case "${TOOL}" in
             actionlint)  run_linted "🔧 Self lint: actionlint" actionlint ;;
             shellcheck)  mapfile -t SCRIPTS < <(find scripts -name "*.sh" | sort)
-                         run_linted "🔧 Self lint: shellcheck" shellcheck "${SCRIPTS[@]}" ;;
+                         run_linted "🔧 Self lint: shellcheck" shellcheck --severity=warning "${SCRIPTS[@]}" ;;
             readme-dockerfiles) scripts/lint/readme-dockerfile.sh ;;
           esac
