@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-15
+
+### Changed
+
+- Updated [`grootantech/toolkit`](https://github.com/grootan-devops/toolkit) from `2.4.0` to `2.5.0`
+- The self-lint job passes `--severity=warning` to ShellCheck; ShellCheck 0.12 (in toolkit `2.5.0`) no longer reads `severity` from `.shellcheckrc`.
+
+### Fixed
+
+- `scripts/scan/trivy.sh`: an ignored license that is still found is no longer reported as fixed. Under `pipefail`, `grep -q` could stop before `awk` finished and fail the pipeline (ShellCheck SC2337); `grep` now reads from a process substitution.
+- `scripts/buildah/build.sh`: copies the RPM GPG keys with the portable `cp -R` (ShellCheck SC2336).
+
 ## [1.11.1] - 2026-12-07
 
 ### Changed

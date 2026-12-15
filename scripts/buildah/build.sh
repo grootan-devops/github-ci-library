@@ -35,7 +35,7 @@ DNF_INSTALLROOT_ARG=(--installroot "${CONTAINER_MOUNT}" --releasever 9 --setopt=
 DNF_INSTALL_ARGS=(${DNF_INSTALL_ARG})
 
 cp /etc/yum.repos.d/* "${CONTAINER_MOUNT}/etc/yum.repos.d"
-cp -r /etc/pki/rpm-gpg "${CONTAINER_MOUNT}/etc/pki"
+cp -R /etc/pki/rpm-gpg "${CONTAINER_MOUNT}/etc/pki"
 buildah config --user root "${BASE_CONTAINER}"
 
 dnf install "${DNF_INSTALL_ARGS[@]}" "${DNF_INSTALLROOT_ARG[@]}" microdnf
