@@ -7,6 +7,21 @@ To upgrade, apply every section after your pinned version up to the target, olde
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns an existing project with the current standards) and **Verify**.
 
+## 1.11.2
+
+No migration is required. The pinned images were bumped: toolkit `2.5.0`, BuildKit `v0.35.2`,
+`micro-root` 1.2.3, `micro-nginx` 1.2.6, `micro-python-3-12` 1.3.0, `micro-node-24` 1.3.1,
+`micro-java-25` 1.4.1 and `sonar-scanner-cli` 12.5.0.4351_8.5.0.
+
+### Verify
+
+- `Chart:Check:README`-style checks that compare generated docs still pass: the toolkit now ships
+  helm-docs 1.15.1 (was 1.14.2). Regenerate `chart/README.md` if the checksum differs.
+- Lint and scan jobs run on Biome 2.6.11 and Trivy 0.77.0; new findings may appear.
+- Image builds run against the new base tags, and the image scan no longer reports
+  `CVE-2026-136270` and `CVE-2026-137201`. Remove `ignored-cves.yml` entries the scan reports as stale.
+- The SonarQube job still completes on `sonar-scanner-cli` 12.5.
+
 ## 1.11.1
 
 No migration is required. Default toolkit image bumped to `2.4.0`.
