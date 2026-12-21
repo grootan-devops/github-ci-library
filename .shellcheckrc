@@ -1,6 +1,7 @@
 # The shared scripts are ports of the GitLab job templates; their behaviour is
-# deliberate where shellcheck's style advice would change it.
-severity=warning
+# deliberate where shellcheck's style advice would change it. The severity
+# threshold (--severity=warning) is passed on the command line: it is not a
+# valid .shellcheckrc key (shellcheck 0.12 reports it as SC1107).
 
 # SC2329: cleanup() is invoked through `trap cleanup EXIT`, not by name.
 disable=SC2329

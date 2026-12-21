@@ -20,6 +20,10 @@ this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `sonarsource/sonar-scanner-cli` from `12.4.0.4321_8.4.0` to `12.5.0.4351_8.5.0` (`sonarqube.yml`)
 - `docs/configuration.md`: the toolkit version in the pinned-images note now matches the workflows.
 
+### Fixed
+
+- Shellcheck 0.12 (toolkit 2.5.0) findings: `.shellcheckrc` no longer sets `severity=warning`, which is not a valid key (SC1107); the threshold is passed as `shellcheck --severity=warning` in `self-lint.yml`. `scripts/scan/trivy.sh` reads the `awk` output through process substitution instead of `awk | grep -q`, which raced under `pipefail` (SC2337). `scripts/buildah/build.sh` uses `cp -R` instead of `cp -r` (SC2336).
+
 ### Security
 
 - Node.js image builds no longer fail the image scan on `CVE-2026-136270` (glibc) and `CVE-2026-137201` (`semver`), which `micro-node-24:1.2.1` carries and `1.3.1` fixes.

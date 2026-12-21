@@ -435,7 +435,7 @@ categorize_license_items() {
         FINAL_FIXED_IGNORED+=("${ITEM}")
       fi
     else
-      if ! awk -F':::' '{print $2}' "${ALL_FOUND_FILE}" | grep -Fxq "${ITEM}"; then
+      if ! grep -Fxq "${ITEM}" < <(awk -F':::' '{print $2}' "${ALL_FOUND_FILE}"); then
         FINAL_FIXED_IGNORED+=("${ITEM}")
       fi
     fi
