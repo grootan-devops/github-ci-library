@@ -172,6 +172,7 @@ jobs:
     secrets: inherit
     with:
       tag: ${{ needs.init.outputs.tag }}
+      upstream-run-id: ${{ needs.init.outputs.upstream-run-id }}
       notify: true
 ```
 
@@ -210,8 +211,8 @@ jobs:
       tag: ${{ needs.init.outputs.tag }}
 ```
 
-With no `chart-name` and no `image-tag`, `check.yml` runs the git tag, changelog and
-migration guards only — the chart and image guards switch themselves off.
+With no `chart-name` and no `image-tag`, `check.yml` runs the git tag, library pinning,
+changelog and migration guards only — the chart and image guards switch themselves off.
 
 ```yaml
 # .github/workflows/lint.yml

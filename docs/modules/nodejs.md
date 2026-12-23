@@ -3,7 +3,6 @@
 ```mermaid
 flowchart LR
     D["dependency<br/>npm ci --include=dev"] --> B["build"]
-    D --> I["install<br/>npm ci --omit=dev"]
     D --> T["test"]
     L["node-lint.yml<br/>biome"]
 ```

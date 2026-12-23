@@ -6,8 +6,8 @@ the candidate and later promotes it, `scan.yml` scans the image, and `check.yml`
 `secret-scanning.yml`, `sonarqube.yml`, `lint.yml` and `trivy-cache.yml` behave as they do
 everywhere else. There is no language build or lint workflow and no `chart.yml`. `sbom.yml` and
 the license scan are left out too: both read a dependency manifest this repository does not have,
-and what is actually inside the image is already covered by the image scan. That same missing
-manifest means `init.yml` has no version to discover, so the caller hands it one from `VERSION`.
+and what is actually inside the image is already covered by the image scan. Without
+that manifest, `init.yml` reads the version from the `VERSION` file.
 
 ```yaml
 # .github/workflows/pr.yml

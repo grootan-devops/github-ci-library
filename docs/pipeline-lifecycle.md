@@ -32,9 +32,9 @@ any ref, so without that guard a release can be cut from a feature branch.
 > [!WARNING]
 > Leave a release or deploy caller at `cancel-in-progress: true` and the next push or
 > dispatch cancels the run already in flight. A release cancelled between `publish` and
-> `notify` leaves the git tag and the GitHub Release created but the assets and the Teams
-> card never sent — and the next run will not re-cut it, because the tag is now taken. A
-> deploy cancelled between the GitOps commit and the Komodo or ArgoCD sync leaves the
+> `notify` leaves the GitHub Release published but the Teams card never sent; one cancelled
+> between two promotions leaves the image released and the chart not. A re-run completes
+> both. A deploy cancelled between the GitOps commit and the Komodo or ArgoCD sync leaves the
 > cluster on the old image while the GitOps repository claims the new one. Cancelling PR
 > verification costs a rebuild; cancelling a promotion costs a broken release.
 
@@ -56,12 +56,12 @@ flowchart LR
 | `lint` | Style, syntax, YAML, Dockerfile and chart linting | `lint.yml`, `python-lint.yml`, `golang-lint.yml`, `node-lint.yml`, `terraform.yml`, `chart.yml` · `lint` |
 | `test` | Unit tests and coverage, published as GitHub Checks | `*-build.yml` · `test` |
 | `build` | Compile, package images and charts, generate SBOM | `*-build.yml` · `build`, `docker.yml`, `buildah.yml`, `chart.yml` · `build`, `sbom.yml` · `generate` |
-| `push` | Publish candidate artifacts to the dev repositories | `docker.yml` · `build`, `chart.yml` · `push` |
+| `push` | Publish candidate artifacts to the dev repositories | `docker.yml` · `build`, `buildah.yml` · `build`, `chart.yml` · `push` |
 | `security` | Trivy CVE, misconfiguration, license and secret scans | `scan.yml`, `sbom.yml` · `scan`, `secret-scanning.yml` |
-| `qa` | Quality gates and container verification | `sonarqube.yml`, `docker.yml` · `test`, `terraform.yml` · `test` |
-| `check` | Release prerequisite guards | `check.yml` · six guards + `verdict` |
+| `qa` | Quality gates and container verification | `sonarqube.yml`, `docker.yml` · `test`, `buildah.yml` · `test`, `chart.yml` · `unittest`, `terraform.yml` · `test` |
+| `check` | Release prerequisite guards | `check.yml` · seven guards + `verdict` |
 | `deploy` | GitOps repository updates and sync | `deploy-argocd-gitops.yml`, `deploy-komodo-gitops.yml` |
-| `release` | Tag, GitHub Release, OCI promotion | `release.yml`, `docker.yml` · `promote`, `chart.yml` · `promote` |
+| `release` | Tag, GitHub Release, OCI promotion | `release.yml`, `docker.yml` · `promote`, `buildah.yml` · `promote`, `chart.yml` · `promote` |
 | `notify` | Microsoft Teams Adaptive Card | `release.yml` · `notify`, `notify.yml` |
 
 > [!NOTE]
@@ -80,7 +80,7 @@ dependency cache share one cache identity and path.
 | --- | --- | --- |
 | dependency | Populate the dependency cache | compile, test or lint |
 | build | Compile or bundle; emit the artifact later jobs consume | install ad hoc, run tests |
-| test | Unit tests against the built artifact | rebuild from source |
+| test | Unit tests against the source tree | wait for the build |
 
 - Interpreted stacks with nothing to compile go dependencies → test; leave out the build job
   rather than adding a no-op.
@@ -99,7 +99,8 @@ In GitLab every job carried its own `needs:`, so the dependency graph shipped **
 library. In GitHub the library ships jobs, but the edges *between* library workflows belong
 to the calling workflow. This table gives, for each library workflow, the GitLab job it
 ports and the `needs:` a caller must declare — derived from the GitLab `needs:` graph rather
-than guessed.
+than guessed. *Optional* edges only order the run graph: those workflows read nothing from
+`init.yml`.
 
 Edges marked *internal* are already declared inside the library workflow; a caller must not
 repeat them.
@@ -107,25 +108,25 @@ repeat them.
 | Library workflow · job | GitLab job(s) | Caller must declare | Derived from |
 | --- | --- | --- | --- |
 | `init.yml` · `initialize` | `Common:Init` | *(nothing — it is the root)* | — |
-| `trivy-cache.yml` · `warm` | `Trivy:Cache:Warm` | `needs: init` | `Common:Init` |
-| `lint.yml` | `.YAML:Lint`, `Changelog:Lint`, Dockerfile & chart-values lint | `needs: init` | `Common:Init` |
-| `node-lint.yml` | `Node:Lint` | `needs: init` | `Common:Init` |
-| `python-lint.yml` | `.python-lint-common` | `needs: [init, build]` | `Python:Dependency:Download` |
-| `golang-lint.yml` | `.go-lint-common` | `needs: [init, build]` | `Go:Dependency:Download` |
-| `*-build.yml` · `dependency` → `build` ∥ `test` | `.Node:Build`, `.Python:Build`, `.Go`, `.java-common` | `needs: init` | `Common:Init`; the `*:Dependency:Download` edge is *internal* |
-| `docker.yml` / `buildah.yml` · `lint` → `build` → `test` / `promote` | `Image:Build`, `Image:Push`, `.Image:Test`, `Image:Promote` | `needs: [init, build]` when the image copies build output, else `needs: init` | `Common:Init`; `Image:Push` → `Image:Build` is *internal* |
+| `trivy-cache.yml` · `warm` | `Trivy:Cache:Warm` | `needs: init` *(optional)* | `Common:Init` |
+| `lint.yml` | `.YAML:Lint`, `Changelog:Lint`, Dockerfile & chart-values lint | `needs: init` *(optional)* | `Common:Init` |
+| `node-lint.yml` | `Node:Lint` | `needs: init` *(optional)* | `Common:Init` |
+| `python-lint.yml` | `Python:Lint:Ruff`, `Python:Lint:MyPy` | *(nothing)* | It syncs the locked dependencies itself. |
+| `golang-lint.yml` | `.go-lint-common` | *(nothing)* | It downloads the modules itself. |
+| `*-build.yml` · `dependency` → `build` ∥ `test` | `.Node:Build`, `.Python:Build`, `.Go`, `.java-common` | `needs: init` *(optional)* | `Common:Init`; the `*:Dependency:Download` edge is *internal* |
+| `docker.yml` / `buildah.yml` · `build` → `test`, or `promote` on a release | `Image:Build`, `Image:Push`, `.Image:Test`, `Image:Promote` | `needs: [init, build]` when the image copies build output, else `needs: init` | `Common:Init`; one job builds and pushes. `build-artifact` hands the output over: see [image](modules/image.md#build-output-in-the-image). |
 | `chart.yml` · `docs` ∥ `lint` → `build` → `push` / `promote` | `Chart:Check:README`, `Chart:Lint`, `Chart:Build`, `Chart:Push`, `Chart:Promote` | `needs: init` | `Common:Init`; `Chart:Build` → `Chart:Lint` is *internal* |
 | `scan.yml` (`scan-type: image`) | `Image:Scan` | `needs: [init, image, trivy-cache]` | `Common:Init`, `Image:Build`, `Trivy:Cache:Warm` |
 | `scan.yml` (`scan-type: config`) | `Chart:Scan` | `needs: [init, chart, trivy-cache]` | `Common:Init`, `Chart:Lint`, `Trivy:Cache:Warm` |
-| `scan.yml` (`scan-type: license`) | `License:Scan` | `needs: [init, trivy-cache]` | `Common:Init` |
-| `sbom.yml` · `generate` → `scan` | `SBOM:Generate`, `SBOM:Scan` | `needs: [init, trivy-cache]` | `Common:Init`, `Trivy:Cache:Warm`, `Java:Dependency:Download`; `SBOM:Scan` → `SBOM:Generate` is *internal* |
-| `secret-scanning.yml` | `Git:Secret:Scan` | `needs: init` | `Common:Init` |
+| `scan.yml` (`scan-type: license`) | `License:Scan` | `needs: trivy-cache`; `init` is *optional* | `Common:Init` |
+| `sbom.yml` · `generate` → `scan` | `SBOM:Generate`, `SBOM:Scan` | `needs: trivy-cache`; `init` is *optional* | `Common:Init`, `Trivy:Cache:Warm`, `Java:Dependency:Download`; `SBOM:Scan` → `SBOM:Generate` is *internal* |
+| `secret-scanning.yml` | `Git:Secret:Scan` | `needs: init` *(optional)* | `Common:Init` |
 | `sonarqube.yml` | `Sonarqube` | `needs: [init, build]` | `Common:Init`, `Project:Build`, `Project:Unit:Test` |
-| `terraform.yml` · `init`, `check`, `docs` | `Terraform:Init`, `Terraform:Validate`, `Terraform:Lint`, `Terraform:Check:README` | `needs: init` | `Common:Init`; `Terraform:Init` → `Validate` / `Lint` is *internal* |
-| `terraform.yml` · `test` (`test: true`) | `Terraform:Test` | `needs: [init, terraform]` | `Terraform:Validate` **(required)**. It runs `terraform test`; the Terraform config scan lives in `scan.yml` with `scan-type: config`, `config-type: terraform`, and that is the job needing `trivy-cache`. |
-| `check.yml` · six guards → `verdict` | `Tag:Tag Existence`, `Changelog:Check Existence`, `Migration:Check Existence`, `Chart:Check Existence`, `Chart:Check:Dependency`, `Image:Check Existence` | **`needs: init` — and nothing else** | `.check-job-common` → `Common:Init`. See the warning below. |
+| `terraform.yml` · `init`, `check`, `docs` | `Terraform:Init`, `Terraform:Validate`, `Terraform:Lint`, `Terraform:Check:README` | `needs: init` *(optional)* | `Common:Init`; `Terraform:Init` → `Validate` / `Lint` is *internal* |
+| `terraform.yml` · `test` (`test: true`) | `Terraform:Test` | *(nothing)*: called from its own workflow | It runs the `go test` suite in `tests/`; the Terraform config scan lives in `scan.yml` with `scan-type: config`, `config-type: terraform`, and that is the job needing `trivy-cache`. |
+| `check.yml` · seven guards → `verdict` | `Tag:Tag Existence`, `Changelog:Check Existence`, `Migration:Check Existence`, `Chart:Check Existence`, `Chart:Check:Dependency`, `Image:Check Existence` | **`needs: init` — and nothing else** | `.check-job-common` → `Common:Init`. See the warning below. |
 | `deploy-komodo-gitops.yml` · `validate` → `komodo-deploy` | `Deploy:Komodo:Validate:Image:<env>`, `Deploy:Komodo:<env>` | `needs: init`; add `image` when the same run pushed it | `Common:Init`, `Image:Push`; the `Validate:Image` edge is now *internal* |
-| `deploy-argocd-gitops.yml` · `validate` → `gitops-commit` → `sync` | `Deploy:ArgoCD:Validate:Chart/Image:<env>`, `Deploy:ArgoCD:<env>` | `needs: init`; add `image` / `chart` when the same run published them | `Common:Init`, `Image:Push`, `Chart:Push`; the `Validate:*` edges are *internal* |
+| `deploy-argocd-gitops.yml` · `validate` → `gitops-commit` → `argocd-sync` | `Deploy:ArgoCD:Validate:Chart/Image:<env>`, `Deploy:ArgoCD:<env>` | `needs: init`; add `image` / `chart` when the same run published them | `Common:Init`, `Image:Push`, `Chart:Push`; the `Validate:*` edges are *internal* |
 | `release.yml` · `collect` → `publish` → `notify` | `Release:Upload`, `Release`, `Release:Notification:Teams` | `needs: [init, image, chart]` — whichever of `image` / `chart` this run promotes | `Release:Upload` → `Common:Init`, `Image:Promote`, `Chart:Promote`; `Release` → `Release:Upload` **(required)** is *internal* |
 | `notify.yml` | `Release:Notification:Teams` | `needs: init` **(required, not optional)**; add `check` for the changelog artifact | `Common:Init` — the library's only `optional: false` edge |
 
@@ -143,9 +144,7 @@ repeat them.
 A note on the GitLab edges the table is derived from: `optional: true` there means *"ignore
 this edge if the job is not in this pipeline"*, **not** *"ignore it if the job failed"*. The
 GitHub equivalent is to list a job in `needs:` only when the caller actually includes it —
-which is why the single-focus scenario files declare `needs: init` and nothing more. Where
-the library tolerates a skipped upstream *within* its own graph it uses
-`needs.<job>.result != 'failure'` rather than dropping the edge.
+which is why the single-focus scenario files declare `needs: init` and nothing more.
 
 ---
 
@@ -176,14 +175,14 @@ flowchart TD
   between non-release branches, produce **zero runs**.
 - **Release-branch protection on manual runs.** When a workflow is dispatched manually on
   the default branch or a protected `*/master`, `init.yml` forces a
-  `-<run_number>.r<run_attempt>` candidate suffix and routes every push to the **dev**
+  `-<run_number>.<run_attempt>` candidate suffix and routes every push to the **dev**
   repositories. A manual run can never overwrite a published artifact.
 - **Nothing is rebuilt for production.** `docker.yml` and `chart.yml` in `is-release: true`
-  mode do not build. They resolve the candidate the pull request scanned and promote it by
-  digest, so the released bytes are provably the scanned bytes.
-- **Every dependency is explicit.** Jobs declare `needs:`, and optional upstreams are
-  tolerated with `needs.<job>.result != 'failure'` so single-focus workflows run without
-  waiting on skipped jobs.
+  mode do not build. They resolve the candidate the pull request scanned. The image is
+  promoted by digest, so its released bytes are the scanned bytes; the chart is the same
+  content repackaged at the release version.
+- **Every dependency is explicit.** Jobs declare `needs:`, and a caller lists only the jobs its
+  workflow includes, so single-focus workflows never wait on skipped jobs.
 
 ---
 
@@ -199,7 +198,7 @@ be specific. Add `workflow_dispatch` to any of these for on-demand runs.
 | `release.yml` | `init` + `docker`/`chart` promote + `release` | Tag, promote, publish, notify. | — |
 | `deploy.yml` | `deploy-argocd-gitops` / `deploy-komodo-gitops` | Targeted GitOps deployment without building. | `environment` *(required)*, `target-version` |
 | `image-scan.yml` | `scan` (`scan-type: image`) | Scans an existing remote image tag. | `target-version` *(required)* |
-| `chart-scan.yml` | `scan` (`scan-type: config`) | Renders and scans a local or remote chart. | `target-version`, `helm-values` |
+| `chart-scan.yml` | `scan` (`scan-type: config`) | Renders and scans the chart in the repository. | `helm-values` |
 | `license-scan.yml` | `scan` (`scan-type: license`) | Dependency licence compliance audit. | — |
 | `sbom.yml` | `sbom` | CycloneDX SBOM generation + CVE scan. | — |
 | `secret-scan.yml` | `secret-scanning` | Betterleaks git-history audit. | `full-history` |
@@ -214,8 +213,8 @@ Two guards enforce it, and both are on by default for every consumer:
 
 | Guard | Rejects |
 | --- | --- |
-| `check.yml` · `library-pin` | `uses: …/workflows/x.yml@dev`, `@main`, a commit SHA, or a `-rc` tag |
-| `check.yml` · `chart-dependency` | a `Chart.yaml` dependency on the dev repository, **or** a version that is a range (`^1.2.0`) or a pre-release |
+| `check.yml` · `Library Pinning` | `uses: …/workflows/x.yml@dev`, `@main`, a commit SHA, or a `-rc` tag |
+| `check.yml` · `Chart Dependencies` | a `Chart.yaml` dependency on the dev repository, **or** a version that is a range (`^1.2.0`) or a pre-release |
 
 A branch or a range moves underneath the repository: the pipeline that passed review is not
 the one that ships, and the release cannot be reproduced from its tag. A commit SHA is
@@ -249,7 +248,7 @@ it enabled is pinned to nothing.
 | # | Scenario | Trigger | Automatic? | Jobs | Scope & Primary Purpose |
 | --- | --- | --- | :---: | :---: | --- |
 | **1** | **PR to the default branch** | `pull_request` → `main` | ✅ Yes | ~30 | **Full verification suite**: linters, unit tests, candidate image and chart builds, CVE scans, SonarQube gate. |
-| **2** | **Production release** | `push` → `main` | ✅ Yes | 6 | **Release stamping & OCI promotion**: resolves the PR's run, promotes candidate image/chart by digest, creates the GitHub Release and tag, alerts Teams. Zero builds, tests or scans. |
+| **2** | **Production release** | `push` → `main` | ✅ Yes | 8 | **Release stamping & OCI promotion**: resolves the PR's run, promotes the candidate image and chart, creates the GitHub Release and tag, alerts Teams. No builds, tests or scans; only the chart's docs check and lint run again. |
 | **3** | **Branch push / non-release PR** | `push` → `dev`, `feature/*` | ❌ No | 0 | **Silenced**: no runner minutes consumed on developer branches. |
 | **4** | **Deploy (ArgoCD / Komodo)** | `workflow_dispatch` | 🔘 Manual | 3 | **Targeted GitOps deployment**: validates inputs, verifies the image and chart exist, commits to the GitOps repository, syncs. |
 | **5** | **Container image scan** | `workflow_dispatch` | 🔘 Manual | 1 | **Remote image scan**: resolves the tag against the prod or dev repository and runs Trivy. |
@@ -259,10 +258,10 @@ it enabled is pinned to nothing.
 | **9** | **SBOM generation & scan** | `workflow_dispatch` | 🔘 Manual | 2 | **SBOM audit**: CycloneDX generation, then component CVE scan. |
 | **10** | **SonarQube analysis** | `workflow_dispatch` | 🔘 Manual | 1 | **Code quality gate**. |
 | **11** | **Multi-linter suite** | `workflow_dispatch` | 🔘 Manual | 5–9 | **Unified linting**: Dockerfile, YAML, chart values, changelog, migration guide, plus language linters in parallel. |
-| **12** | **Image build & push** | `workflow_dispatch` | 🔘 Manual | 4 | **Isolated image pipeline**: lint, build, push to dev, scan. |
+| **12** | **Image build & push** | `workflow_dispatch` | 🔘 Manual | 4 | **Isolated image pipeline**: build, push to dev, scan. |
 | **13** | **Chart build & push** | `workflow_dispatch` | 🔘 Manual | 4 | **Isolated chart pipeline**: docs check, lint, package, push. |
 | **14** | **Build & unit test** | `workflow_dispatch` | 🔘 Manual | 3 | **Isolated build**: dependency resolution, build, unit tests. |
-| **15** | **Release prerequisites check** | `workflow_dispatch` | 🔘 Manual | 7 | **Pre-flight verification**: git tag, changelog, migration guide, chart version, chart dependencies, image tag, verdict. |
+| **15** | **Release prerequisites check** | `workflow_dispatch` | 🔘 Manual | 9 | **Pre-flight verification**: git tag, library pinning, changelog, migration guide, chart version, chart dependencies, image tag, verdict. |
 
 ---
 
@@ -279,7 +278,7 @@ flowchart TD
 
     subgraph L ["lint (parallel)"]
         L1["lint.yml<br/>Dockerfile · YAML · chart values<br/>changelog · migration"]
-        L2["python-lint.yml<br/>ruff · mypy · isort · pycodestyle"]
+        L2["python-lint.yml<br/>ruff · mypy"]
     end
 
     subgraph B ["build"]
@@ -288,16 +287,18 @@ flowchart TD
     end
 
     subgraph C ["check (parallel guards)"]
-        C1["tag-existence"]
-        C2["changelog-existence"]
-        C3["migration-existence"]
-        C4["chart-existence"]
-        C5["chart-dependency"]
-        C6["image-existence"]
-        C1 & C2 & C3 & C4 & C5 & C6 --> CV["verdict"]
+        C0["discover"]
+        C1["Git Tag Unused"]
+        C2["Library Pinning"]
+        C3["Changelog"]
+        C4["Migration Guide"]
+        C5["Chart Version Unused"]
+        C6["Chart Dependencies"]
+        C7["Image Tag Unused"]
+        C0 --> C1 & C2 & C3 & C4 & C5 & C6 & C7 --> CV["verdict"]
     end
 
-    IMG["docker.yml<br/>lint → build → (test)"]
+    IMG["docker.yml<br/>build → (test)"]
     CHT["chart.yml<br/>docs ∥ lint ∥ unittest → build → push"]
     SCN["scan.yml<br/>image · config · licence"]
     SBM["sbom.yml<br/>generate → scan"]
@@ -314,8 +315,7 @@ flowchart TD
     TST --> SQ
 ```
 
-Every leaf publishes a step summary and, where applicable, GitHub Check annotations on the
-changed lines. `fail-fast: false` on every matrix means one run reports every problem
+Every leaf publishes a step summary and, where applicable, GitHub Check annotations. `fail-fast: false` on every matrix means one run reports every problem
 rather than the first.
 
 ---
@@ -329,13 +329,13 @@ flowchart TD
     INIT["init.yml · initialize<br/>• resolves the merged PR<br/>• finds its successful run<br/>• computes the exact candidate tag"]
     INIT --> IP["docker.yml · promote<br/>crane copy (digest kept)<br/>+ latest · MAJOR · MINOR, highest release only"]
     INIT --> CP["chart.yml · promote<br/>helm pull exact candidate → repackage at TAG → helm push"]
-    IP --> RC["release.yml · collect<br/>gh run download &lt;upstream-run-id&gt;"]
+    IP --> RC["release.yml · collect<br/>actions/download-artifact<br/>from upstream-run-id"]
     CP --> RC
     RC --> RP["release.yml · publish<br/>git tag + GitHub Release + assets"]
     RP --> RN["release.yml · notify<br/>Teams Adaptive Card"]
 ```
 
-Nothing is compiled, tested or scanned in this graph. The scan reports attached to the
+Nothing is compiled, tested or scanned in this graph; `chart.yml` repeats its docs check and lint. The scan reports attached to the
 release are the ones the pull request produced, restored from that run.
 
 ---

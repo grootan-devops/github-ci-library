@@ -7,6 +7,44 @@ To upgrade, apply every section after your pinned version up to the target, olde
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns an existing project with the current standards) and **Verify**.
 
+## 2.0.0
+
+### Required
+
+- **`python-lint.yml` runs only `ruff` and `mypy`.** A caller that sets the `linters` input removes `isort` and
+  `pycodestyle` from it; the job fails for a linter it does not know.
+- A branch protection rule that requires the `isort` or `pycodestyle` check drops it, or pull requests wait for a
+  check that never reports.
+
+### Recommended
+
+- Let Ruff do the work of both. Its default selection leaves most of `E` and `W` out:
+
+  ```toml
+  [tool.ruff]
+  line-length = 110
+
+  [tool.ruff.lint]
+  extend-select = ["E", "W", "I"]
+  ```
+
+  Take `line-length` from `max-line-length` in the `[pycodestyle]` section, or from the isort settings. Ruff's
+  rules for spaces around operators and commas (`E2`) are still in preview: a formatter, `ruff format` or Black,
+  covers them.
+- Remove `isort` and `pycodestyle` from the dev dependency group, run `uv lock`, and delete `[tool.isort]` and the
+  `[pycodestyle]` section of `setup.cfg` or `tox.ini`.
+- An image that copies the output of a language build passes `build-artifact` to `docker.yml`
+  ([names and paths](docs/modules/image.md#build-output-in-the-image)) and drops its own workaround, such as a second
+  build in the Dockerfile.
+- A deploy workflow copied from `docs/examples/gitops.md` that deploys released versions adds
+  `dev-repository-suffix: ""`.
+- A Terraform `release.yml` copied from `docs/examples/terraform.md` passes
+  `upstream-run-id: ${{ needs.init.outputs.upstream-run-id }}` to `release.yml`, so the scan reports reach the release.
+
+### Verify
+
+- The Python lint run shows two jobs, `ruff` and `mypy`, and both pass.
+
 ## 1.11.2
 
 No migration is required. The pinned images were bumped: toolkit `2.5.0`, BuildKit `v0.35.2`,

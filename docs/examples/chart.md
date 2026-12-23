@@ -158,8 +158,8 @@ jobs:
 ```
 
 `chart.yml` · `promote` pulls the exact candidate named by `candidate-version`, repackages
-it at the release tag and pushes it to production — the released bytes are the scanned
-bytes. An empty or missing candidate refuses the release: nothing is searched for and the
+it at the release tag and pushes it to production — the released content is the scanned
+content. An empty or missing candidate refuses the release: nothing is searched for and the
 working tree is never packaged, so a release needs the pull request's candidate
 (`publish-candidate`). A production version that already holds the same content is a re-run
 and is skipped; different content refuses. It has no `scan-result` input: unlike `docker.yml` / `buildah.yml`, nothing inside it

@@ -24,7 +24,7 @@
       "purpose": "Scan an existing remote image tag."
     },
     "chart-scan.yml": {
-      "purpose": "Render and scan a local or remote chart."
+      "purpose": "Render and scan the chart in the repository."
     },
     "license-scan.yml": {
       "purpose": "Dependency licence compliance audit."

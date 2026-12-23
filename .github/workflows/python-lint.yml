@@ -11,7 +11,7 @@ on:
       linters:
         required: false
         type: string
-        default: '["ruff","mypy","isort","pycodestyle"]'
+        default: '["ruff","mypy"]'
         description: "JSON array of linters to run in parallel."
 
 env:
@@ -95,14 +95,21 @@ jobs:
             exit 1
           fi
           case "${LINTER}" in
-            ruff)        run_linted "🐍 Python lint: ruff" uv run ruff check --extend-exclude .venv,.uv ;;
-            mypy)        run_linted "🐍 Python lint: mypy" uv run mypy --exclude '(\.venv|\.uv)' ;;
-            isort)       run_linted "🐍 Python lint: isort" uv run isort --extend-skip .venv --extend-skip .uv ;;
-            pycodestyle) run_linted "🐍 Python lint: pycodestyle" uv run pycodestyle --exclude=.venv,.uv --show-source . ;;
+            ruff) run_linted "🐍 Python lint: ruff" uv run ruff check --extend-exclude .venv,.uv ;;
+            mypy)
+              # Without files, packages or modules in its settings, mypy needs to be told what to check
+              TARGET=(.)
+              for CONFIG in mypy.ini .mypy.ini pyproject.toml setup.cfg; do
+                if [[ -f "${CONFIG}" ]] && awk '/^\[/ { mypy = /^\[(tool\.)?mypy\]/ } mypy && /^[ \t]*(files|packages|modules)[ \t]*=/ { found = 1 } END { exit !found }' "${CONFIG}"; then
+                  TARGET=()
+                fi
+              done
+              run_linted "🐍 Python lint: mypy" uv run mypy --exclude '(\.venv|\.uv)' "${TARGET[@]}"
+              ;;
             *)
               echo "::error title=Lint::Unknown linter '${LINTER}'."
               # shellcheck disable=SC2016 # backticks are markdown, not command substitution
-              printf '### 🐍 Python lint: %s\n\n❌ `%s` is not a linter this workflow knows. The `linters` input accepts: ruff, mypy, isort, pycodestyle.\n\n' \
+              printf '### 🐍 Python lint: %s\n\n❌ `%s` is not a linter this workflow knows. The `linters` input accepts: ruff, mypy.\n\n' \
                 "${LINTER}" "${LINTER}" >> "${GITHUB_STEP_SUMMARY}"
               exit 1
               ;;

@@ -51,6 +51,16 @@ on:
         type: string
         default: ""
         description: "Build context. Defaults to the project path."
+      build-artifact:
+        required: false
+        type: string
+        default: ""
+        description: "Artifact of this run to put into the build context, e.g. node-dist from node-build.yml. The caller needs the job that uploads it."
+      build-artifact-path:
+        required: false
+        type: string
+        default: "dist"
+        description: "Directory for build-artifact, relative to project-path."
       target:
         required: false
         type: string
@@ -125,6 +135,13 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: .ci-library
           token: ${{ secrets.CI_LIBRARY_TOKEN || github.token }}
+
+      - name: Download Build Output
+        if: ${{ inputs.build-artifact != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.build-artifact }}
+          path: ${{ inputs.project-path }}/${{ inputs.build-artifact-path }}
 
       - name: Set Up Buildx
         id: buildx

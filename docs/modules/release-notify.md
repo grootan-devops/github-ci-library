@@ -14,15 +14,14 @@ flowchart LR
 | `notify.yml` | The same card, standalone. |
 
 Release assets: the Trivy report bundle, `installed_pkgs.txt`, `sbom.cdx.json`, the chart
-`.tgz`, the test report archive, `RELEASE_CHANGELOG.md`, plus
-anything named in `additional-artifacts`.
+`.tgz`, the test report archive, plus anything named in `additional-artifacts`.
 
 ## A release promotes; it does not rebuild
 
 `docker.yml` and `buildah.yml` gate `build` and `test` behind `!inputs.is-release`, and
 `promote` behind `inputs.is-release`. A release caller therefore creates no build job at
-all — it retags, by digest, the candidate its pull request already produced. The same holds
-for `chart.yml`.
+all — it retags, by digest, the candidate its pull request already produced. `chart.yml`
+repackages its candidate at the release version instead, and repeats its docs check and lint.
 
 That leaves a choice about how much of the pull request's verification to repeat on the
 default-branch push:

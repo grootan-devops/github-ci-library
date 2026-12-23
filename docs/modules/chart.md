@@ -21,12 +21,12 @@ flowchart LR
 | `chart.yml` · `push` | `helm push` to the OCI repository when `publish-candidate: true` (default). Set it to `false` for PR verification when the candidate OCI repository is not provisioned; release promotion remains separate. Writes `CHART_INFO.md` when it runs. On Docker Hub, candidate and release versions use the same namespace-root repository. |
 | `chart.yml` · `promote` | Release-mode only. Pulls the exact `candidate-version`, repackages at the release tag, and pushes to production. An empty or missing candidate refuses the release (no search, no working-tree packaging); an existing production version is skipped when its content matches and refused otherwise. On Docker Hub, the source and destination repository are intentionally the same. |
 | `scan.yml` (`scan-type: config`, `config-type: chart`) | Renders templates, then runs a Trivy misconfiguration scan. |
-| `check.yml` · `chart-existence` / `chart-dependency` | Version collision and development-dependency guards. |
+| `check.yml` · `Chart Version Unused` / `Chart Dependencies` | Version collision and development-dependency guards. |
 
 ## Chart-only repositories
 
 A repository whose only artifact is a chart has no dependency, build or test jobs; its path is
-`helm dependency update` → `helm lint --strict` → `helm template`. Set `CHART_DIR` to `.` when
+`helm dependency update` → `helm lint --strict` → `helm template`. Pass `chart-dir: .` when
 `Chart.yaml` is at the repository root, as library and umbrella charts usually are. A
 `type: library` chart has no `values.schema.json`, no `manifest.yaml` and no `tpl-library`
 dependency of its own, so the application-chart standards do not apply to it.

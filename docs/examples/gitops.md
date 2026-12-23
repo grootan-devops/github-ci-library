@@ -52,10 +52,14 @@ jobs:
       chart-version: ${{ inputs.target-version || needs.init.outputs.chart-version }}
       chart-repository: ${{ needs.init.outputs.chart-repository }}
       image-repository: ${{ needs.init.outputs.image-repository }}
+      dev-repository-suffix: ""
       argocd-app-name: order-backend-${{ inputs.environment }}
       argocd-server: argocd.example.com
       github-environment-name: ${{ inputs.environment }}
 ```
+
+`dev-repository-suffix: ""` deploys released versions. Leave it out to deploy a candidate, which
+is read from the development repositories.
 
 `gitops-branch`, `argocd-app-name` and `argocd-server` are required inputs: GitHub will not
 start the run without them. The deploy also refuses at `validate` without either

@@ -69,8 +69,14 @@ on it — the verdict has to be handed over:
       contents: read
       packages: write
     uses: grootan-devops/github-ci-library/.github/workflows/docker.yml@1.0.0
+    secrets: inherit
     with:
       is-release: true
+      release-tag: ${{ needs.init.outputs.tag }}
+      image-tag: ${{ needs.init.outputs.image-tag }}
+      image-repository: ${{ needs.init.outputs.image-repository }}
+      image-dev-repository: ${{ needs.init.outputs.image-dev-repository }}
+      candidate-tag: ${{ needs.init.outputs.candidate-image-tag }}
       scan-result: ${{ needs.scan.result }}
 ```
 
@@ -130,7 +136,7 @@ sbom:
 > future dependency under the same licence is not silently ignored. Use `package: "*"` or
 > omit for a global exception.
 
-When a scan finds something not yet suppressed, it prints a ready-to-paste
+When an image, configuration or license scan finds something not yet suppressed, it prints a ready-to-paste
 `ignored-cves.yml` fragment at the end of the job log.
 
 ---

@@ -19,7 +19,8 @@ flowchart LR
 
 ## Project rules
 
-- Unit tests run with `-race`; it catches what local runs do not.
+- Run unit tests with `-race`; it catches what local runs do not. The default `test-command` does not
+  set it.
 - The Go module cache is warmed and restored under one project cache identity.
 
 [Documentation index](../../README.md)
