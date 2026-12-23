@@ -13,6 +13,12 @@ this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Updated the default runtime base images in `.github/workflows/docker.yml` to their latest stable releases:
+  - `grootantech/micro-root` from `1.2.3` to `1.2.4`
+  - `grootantech/micro-nginx` from `1.2.6` to `1.2.7`
+  - `grootantech/micro-python-3-12` from `1.3.0` to `1.3.2`
+  - `grootantech/micro-node-24` from `1.3.1` to `1.3.2`
+  - `grootantech/micro-java-25` from `1.4.1` to `1.4.2`
 - `python-lint.yml`: `linters` defaults to `["ruff","mypy"]`.
 
 ### Removed

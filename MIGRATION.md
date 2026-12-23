@@ -40,6 +40,7 @@ Newer sections are split into **Required** (the upgrade breaks or misbehaves wit
   `dev-repository-suffix: ""`.
 - A Terraform `release.yml` copied from `docs/examples/terraform.md` passes
   `upstream-run-id: ${{ needs.init.outputs.upstream-run-id }}` to `release.yml`, so the scan reports reach the release.
+- Remove entries from `ignored-cves.yml` that the image scan reports as stale after the upgrade: the new base images carry fewer findings.
 
 ### Verify
 
