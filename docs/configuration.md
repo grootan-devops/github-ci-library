@@ -19,16 +19,15 @@ wherever possible.
 | `CHART_REPOSITORY` | Helm chart repository path, e.g. `helm` or a Docker Hub namespace root. Required when chart publishing is enabled. |
 
 > [!IMPORTANT]
-> Build and base image coordinates carry **no library defaults**. A container variable that
-> is unset produces a pull failure naming the empty reference, which is a better failure
-> than silently running a plausible-but-wrong image version. Set them at organisation level
-> once and every repository inherits them.
+> These carry **no library defaults**. An unset one fails with a message or a pull error that
+> names the empty reference, which is a better failure than silently using a plausible but
+> wrong registry. Set them at organisation level once and every repository inherits them.
 
 ### Build & base image variables
 
 | Variable | Used by | Description |
 | --- | --- | --- |
-| `MICRO_ROOT_BASE_IMAGE` | `buildah` | Golang / scratch base, injected as a build arg |
+| `MICRO_ROOT_BASE_IMAGE` | `buildah` | Base image that `buildah.yml` builds on, unless `base-image-repo` is given |
 
 > [!IMPORTANT]
 > **The build container and the Docker base images are pinned in the library, not
@@ -62,7 +61,7 @@ wherever possible.
 | `HADOLINT_IGNORE` | — | Comma-separated extra hadolint rules to ignore. |
 
 **Monorepo children** are the reason `project-path` exists. Pass it to every workflow that
-touches the child, and each resolves its own paths, caches and artifacts beneath it:
+touches the child, and each resolves its own paths and artifacts beneath it:
 
 ```yaml
   build:
@@ -95,14 +94,13 @@ A single-project repository omits it; it defaults to the repository root.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TRIVY_HOST` | — | Shared Trivy server. **Unset means every scan downloads the ~1.2 GB database.** |
+| `TRIVY_HOST` | — | Shared Trivy server. Used by the image and SBOM scans. **Unset, a scan without a warm `trivy-cache` downloads the ~1.2 GB database.** |
 | `TRIVY_TIMEOUT` | `60m` | Scan timeout. |
 | `TRIVY_IGNORE_CONFIG_FILE` | `ignored-cves.yml` | Suppression configuration path, relative to `project-path`. A monorepo child without its own file uses the repository root's; entries of that shared list the child does not contain are not reported as stale. |
 | `TRIVY_IGNORE_CVES` | `KSV-0011 KSV-0014 KSV-0015 KSV-0016 KSV-0018 KSV-0110 KSV-0113 KSV-0125` | Space-separated misconfiguration IDs suppressed platform-wide (set by the platform at deploy time, not by the chart). |
 | `TRIVY_IGNORED_LICENSE_CLASSIFICATIONS` | `notice,permissive,unencumbered` | Licence classes that never warn. |
 | `SKIP_CVE_SCAN` | `false` | Emergency global scan bypass. |
-| `SONAR_URL` / `SONAR_EXTERNAL_URL` / `SONAR_PROJECT_KEY` | — | SonarQube server, dashboard link and project key. |
-| `ARGOCD_SERVER` / `KOMODO_SERVER` | — | GitOps endpoints. |
+| `SONAR_URL` / `SONAR_EXTERNAL_URL` / `SONAR_PROJECT_KEY` | — | SonarQube server, dashboard link and project key. The key defaults to `<owner>_<repo>`. |
 
 ### Secrets
 
@@ -158,7 +156,7 @@ Authentication and lookup errors fail the job; only confirmed absence means a ve
 
 For Docker Hub, set `CHART_REGISTRY=registry-1.docker.io` and `CHART_REPOSITORY` to the
 Docker Hub namespace root, for example `grootantech`. Helm appends the chart name, so
-`tpl-library` is published at `oci://grootantech/tpl-library`.
+`tpl-library` is published at `oci://registry-1.docker.io/grootantech/tpl-library`.
 Candidate and release versions use that same chart repository; candidate version suffixes
 keep them distinct.
 

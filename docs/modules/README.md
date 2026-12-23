@@ -3,6 +3,9 @@
 Choose the module you are integrating; unrelated modules need not be loaded.
 
 - [init-check](init-check.md) — Version and registry discovery, downstream outputs and release prerequisite guards.
+- `lint.yml` — Dockerfile, YAML, chart values, changelog and migration guide linting; see
+  [Pipeline lifecycle](../pipeline-lifecycle.md).
+- `trivy-cache.yml` — Warms the Trivy database cache that `scan.yml` and `sbom.yml` restore.
 - [nodejs](nodejs.md) — Node.js and TypeScript dependencies, npm builds, tests and linting.
 - [python](python.md) — Python dependencies with uv, package builds, tests and code-quality checks.
 - [golang](golang.md) — Go modules, binary builds, tests, formatting and static/security analysis.

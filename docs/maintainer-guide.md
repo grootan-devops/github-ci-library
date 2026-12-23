@@ -23,7 +23,7 @@ scripts/
 ├── release/    asset consolidation, GitHub Release publication
 ├── scan/       Trivy engine, SBOM, secret history, Trivy DB cache
 ├── self/       the library's own release version
-├── sonarqube/  analysis, quality gate, cache refresh, summary
+├── sonarqube/  analysis, quality gate, summary
 └── terraform/  docs drift, test summary
 ```
 
@@ -81,8 +81,8 @@ is named in `scripts/checks/select-guards.sh`. `lint.yml` does the same with
   fi
   ```
 
-- Two files are sourced rather than executed and therefore set no shell options of their
-  own: `lint/summary.sh` (the `run_linted` helper) and `docker/hadolint-ignores.sh`.
+- Four files are sourced rather than executed: `lint/summary.sh` (the `run_linted` helper),
+  `docker/hadolint-ignores.sh`, `chart/registry.sh` and `release/image-promotion.sh`.
 - `self-lint.yml` runs `shellcheck` over every `*.sh` under `scripts/`, found recursively,
   so a new subdirectory is covered without touching the workflow.
 
@@ -94,12 +94,14 @@ and every change is recorded in [CHANGELOG.md](../CHANGELOG.md).
 Consuming projects are expected to follow the same standard the library applies to itself:
 
 - **`CHANGELOG.md`** — Keep a Changelog format. Every release needs a `## [x.y.z]` section;
-  `check.yml` extracts it as the release notes and fails without it.
+  `check.yml` extracts it as the release notes and fails without it. A repository without the
+  file gets a warning instead.
 - **`MIGRATION.md`** — every release needs a section covering the upgrade path, headed
   `## [previous...current]`, `## [current]` or `## [prevMajor...currentMajor]`. State
-  "No migration required" when there is nothing to do; an empty section fails the check.
-- **Semantic versioning** — the version lives in the project manifest (`package.json`,
-  `pyproject.toml`, `pom.xml`) or `Chart.yaml`. `init.yml` discovers it; nothing is
+  "No migration required" when there is nothing to do; an empty section fails the check, and a
+  repository without the file skips it.
+- **Semantic versioning** — the version lives in `VERSION`, the project manifest
+  (`package.json`, `pyproject.toml`, `pom.xml`) or `Chart.yaml`. `init.yml` discovers it; nothing is
   hand-stamped.
 
 ### The library's own pipeline
@@ -110,8 +112,8 @@ library's counterpart of `ci-templates/.gitlab-ci.yml`. They run the library aga
 | Phase | Jobs |
 | --- | --- |
 | Lint | `self-lint.yml` — actionlint, shellcheck and repository self-checks; `lint.yml` covers YAML, changelog and migration guide |
-| Check | `self-check.yml` / `self-version.yml` — git tag availability, changelog section and migration section |
-| Security | `self-secret-scan.yml` — repository history secret scanning |
+| Check | `check.yml`; `self-check.yml` runs it on demand — git tag availability, changelog section and migration section |
+| Security | `secret-scanning.yml`; `self-secret-scan.yml` runs it on demand — repository history secret scanning |
 | Release | `self-release.yml` → reusable `release.yml` — tags the repository, publishes the GitHub Release with the extracted notes, posts the Teams card |
 
 The released version is the contents of `VERSION`. Bump it in the pull request that ships

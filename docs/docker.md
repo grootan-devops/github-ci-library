@@ -25,9 +25,12 @@ Every image built by this platform adheres strictly to the **Packaging-Only Stan
    > The GitHub `python-build.yml` and `node-build.yml` workflows cache `.uv-cache` and `.npm`
    > with `actions/cache`, but `docker.yml` builds in a separate job and does not restore or
    > receive those directories. It keeps no registry-backed layer cache either, so nothing
-   > hands the host-side dependency directories over. A consumer using the offline
-   > examples below must arrange an explicit cache handoff into the image job's build context.
-   > Do not assume that a successful language build makes the cache available to `docker.yml`.
+   > hands the host-side dependency directories over. An image that installs from them needs a
+   > handoff of the caller's own.
+   >
+   > Build output is handed over on request: `build-artifact` names the artifact of a
+   > `*-build.yml` workflow, and `docker.yml` puts it into `build-artifact-path` before the build.
+   > See [Build output in the image](modules/image.md#build-output-in-the-image).
 2. **Non-root user and group (10001:10001).**
    - Containers must never run as `root` (UID `0`). Every Dockerfile declares `USER 10001:10001`.
    - All copied files must be owned by the non-root user: `COPY --chown=10001:10001 ...`.

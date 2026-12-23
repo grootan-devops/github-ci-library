@@ -125,7 +125,7 @@ jobs:
 > or later.
 >
 > The Dockerfile lint lives in `lint.yml`, not in the image workflow — and with no
-> Dockerfile present it is a no-op here, leaving YAML, markdown, `CHANGELOG.md` and
+> Dockerfile present it is a no-op here, leaving YAML, `CHANGELOG.md` and
 > `MIGRATION.md`. For anything `install-packages` cannot express, drop a `buildah.sh`
 > in the project root: `buildah.yml` sources it mid-build with `BASE_CONTAINER` and
 > `CONTAINER_MOUNT` in scope.
@@ -189,8 +189,8 @@ jobs:
 ```
 
 > [!IMPORTANT]
-> `scan-result` is not optional. `buildah.yml` · `promote` fails closed: omit it and the
-> release errors rather than silently promoting an unscanned image. The SBOM and licence
+> Without `require-scan: false`, `scan-result` is not optional. `buildah.yml` · `promote` fails
+> closed: omit both and the release errors rather than silently promoting an unscanned image. The SBOM and licence
 > reports are not re-run on the release — `upstream-run-id` restores them from the
 > candidate run that produced the image being promoted.
 

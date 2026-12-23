@@ -2,7 +2,8 @@
 
 ```mermaid
 flowchart LR
-    V["validate"] --> G["gitops-commit"] --> S["sync"]
+    V["argocd: validate"] --> G["gitops-commit"] --> S["argocd-sync"]
+    KV["komodo: validate"] --> KD["komodo-deploy"]
 ```
 
 ## Komodo (`deploy-komodo-gitops.yml`)
@@ -25,7 +26,7 @@ repository, and triggers a Komodo stack redeploy.
 
 ## ArgoCD (`deploy-argocd-gitops.yml`)
 
-Kubernetes. Supports both **Helm mode** (patch `targetRevision` / values) and **manifest
+Kubernetes. Supports both **Helm mode** (patch `chart.version` and `chart.repoURL`) and **manifest
 mode** (patch an image reference), then syncs and waits for `Healthy`.
 
 | Input | Required | Description |
@@ -37,7 +38,7 @@ mode** (patch an image reference), then syncs and waits for `Healthy`.
 | `chart-name` / `chart-version` / `chart-repository` | | Helm mode |
 | `chart-values-file` / `chart-app-yq-path` | | Helm mode: which file, and the `yq` path within it |
 | `manifest-file` / `new-image` | | Manifest mode |
-| `image-values-file` / `image-repo-yq-path` / `image-tag-yq-path` | | Image-values mode |
+| `image-values-file` / `image-repo-yq-path` / `image-tag-yq-path` | | Helm mode, optional: also patch the image in a values file |
 | `image-repository` | | Image to deploy, when `new-image` is not given |
 | `argocd-server` | ✅ | ArgoCD API endpoint |
 | `argocd-version` | | ArgoCD CLI to download (default `v3.2.6`) |

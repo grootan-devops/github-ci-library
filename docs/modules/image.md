@@ -17,7 +17,7 @@ flowchart LR
 
 | Workflow · Job | Description |
 | --- | --- |
-| `docker.yml` · `build` | Buildx build and push, with every organisation base image injected as a build argument and registry layer cache. Outputs `image-ref-digest`. |
+| `docker.yml` · `build` | Buildx build and push, with every organisation base image injected as a build argument. Outputs `image-ref-digest` and `image-digest`. |
 | `docker.yml` · `test` | Optional smoke test executed **inside** the built image. Off by default. |
 | `docker.yml` · `promote` | Release-mode only. Refuses unless the caller passes a successful `scan-result`. Copies the exact `candidate-tag` with `crane copy`, so the released digest is the scanned one, and never searches: an empty or missing candidate refuses the release. A production tag that already holds that digest is a re-run and is skipped; any other digest refuses. `latest`, `MAJOR` and `MINOR` move only when no higher release is published in their range. |
 | `buildah.yml` · `build` | Dockerfile-free minimal image assembly from a base image: `microdnf install`, package-manager purge, documentation/systemd/PAM strip, `USER 10001`. |
@@ -25,11 +25,39 @@ flowchart LR
 | `buildah.yml` · `promote` | Same digest-preserving promotion as `docker.yml`. |
 
 > [!IMPORTANT]
-> `docker.yml` · `build` and the `test` job of `docker.yml` and `buildah.yml` are the
-> **only** jobs in the library that do not run inside an organisation build container.
-> Building an image needs the daemon and BuildKit on the runner itself, and the smoke test
-> runs the image with the runner's `docker run`. Every other job, both `promote` jobs and
-> `buildah.yml` · `build` included, is containerised.
+> `docker.yml` · `build` and the `test` job of `docker.yml` and `buildah.yml` run on the
+> runner itself, not in a build container: building an image needs the daemon and BuildKit,
+> and the smoke test runs the image with the runner's `docker run`. Both `promote` jobs and
+> `buildah.yml` · `build` are containerised.
+
+## Build output in the image
+
+`docker.yml` builds in a job of its own, so a Dockerfile that copies `dist/`, `bin/` or a jar needs the
+artifact of the language build. Name it with `build-artifact` (from `2.0.0`):
+
+| Language build | `build-artifact` | `build-artifact-path` |
+| --- | --- | --- |
+| `node-build.yml` | `node-dist` | `dist` (the default), or its own `build-artifact-path` |
+| `python-build.yml` | `python-dist` | `dist` |
+| `golang-build.yml` | `go-binaries` | `bin` |
+| `java-build.yml` | `java-artifacts` | `target` |
+
+```yaml
+  image:
+    needs: [init, build]
+    permissions:
+      contents: read
+      packages: write
+    uses: grootan-devops/github-ci-library/.github/workflows/docker.yml@2.0.0
+    secrets: inherit
+    with:
+      build-artifact: node-dist
+      image-tag: ${{ needs.init.outputs.image-push-tag }}
+      image-repository: ${{ needs.init.outputs.image-push-repository }}
+```
+
+`.dockerignore` must admit the directory. GitHub artifacts do not keep file permissions: copy a binary with
+`COPY --chmod=0755`.
 
 ## Image smoke test — off unless asked for
 
@@ -41,11 +69,11 @@ an artifact nobody executed.
 | --- | --- | --- |
 | `test` | `false` | Run the smoke test at all. |
 | `test-script` | `ci_image_test.sh` | Script executed inside the image, relative to `test-path`. |
-| `test-path` | the project path | Directory mounted into the image at `/tmp`. |
-| `test-shell` | `bash` | Interpreter the image runs it with. |
+| `test-path` | the project path | Directory mounted into the image at `/tmp/image-test`, read-only. |
+| `test-shell` | `bash` | Shell in the image that starts `./<test-script>`. The script needs its executable bit, and its own first line picks the interpreter. |
 
-A Buildah image is minimal and usually ships no `bash`: set `test-shell` to an interpreter
-the image contains (e.g. `sh`), or the test fails before the script starts.
+A Buildah image is minimal and usually ships no `bash`: set `test-shell`, and the first
+line of the script, to a shell the image contains (e.g. `sh`), or the test fails before the script starts.
 
 ```yaml
   image:

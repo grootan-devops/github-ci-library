@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-23
+
+### Added
+
+- `docker.yml`: `build-artifact` and `build-artifact-path` put the output of a `*-build.yml` workflow into the build context. Without them a Dockerfile that copies `dist/`, `bin/` or a jar could not be built, because the image job never received the artifact.
+
+### Changed
+
+- Updated the default runtime base images in `.github/workflows/docker.yml` to their latest stable releases:
+  - `grootantech/micro-root` from `1.2.3` to `1.2.4`
+  - `grootantech/micro-nginx` from `1.2.6` to `1.2.7`
+  - `grootantech/micro-python-3-12` from `1.3.0` to `1.3.2`
+  - `grootantech/micro-node-24` from `1.3.1` to `1.3.2`
+  - `grootantech/micro-java-25` from `1.4.1` to `1.4.2`
+- `python-lint.yml`: `linters` defaults to `["ruff","mypy"]`.
+
+### Removed
+
+- `python-lint.yml`: the `isort` and `pycodestyle` linters. Ruff sorts imports (`I`) and checks style (`E`, `W`), so both ran the same checks twice, and their settings could contradict each other. Naming one in the `linters` input now fails the job.
+
+### Fixed
+
+- `python-lint.yml`: `mypy` checks the whole project when its settings name no `files`, `packages` or `modules`. It stopped with "Missing target module, package, files, or command".
+- The documentation says what the workflows do:
+  - `docs/pipeline-lifecycle.md`: `python-lint.yml` and `golang-lint.yml` need no other job; which `needs: init` edges are optional; seven guards, under the names the run shows; `docker.yml` and `buildah.yml` have no lint job; a chart is repackaged on release, not promoted by digest; the candidate suffix has no `r`; what a cancelled release leaves behind.
+  - `docs/docker.md`: `docker.yml` receives the output of the `*-build.yml` workflows only on request.
+  - `docs/configuration.md`: `ARGOCD_SERVER` and `KOMODO_SERVER` are not read, the endpoints are inputs; when `TRIVY_HOST` is used; the default SonarQube key; the Docker Hub chart address.
+  - `docs/modules/`: the Go default test command has no `-race`; there is no Node.js `install` job; the smoke test's mount path and shell; the ArgoCD and Komodo jobs; the release assets; five missing `init.yml` outputs.
+  - `docs/security.md`: the promotion example passes every input it needs.
+  - `docs/examples/gitops.md` deploys released versions with `dev-repository-suffix: ""`; it looked for them in the development repositories. `docs/examples/terraform.md` passes `upstream-run-id`, without which the release has no scan reports.
+
 ## [1.11.2] - 2026-12-21
 
 ### Changed

@@ -4,21 +4,21 @@
 flowchart LR
     I["terraform.yml · init"] --> V["validate + fmt -check"]
     I --> TL["tflint"]
-    I --> DO["terraform-docs drift"]
-    T["terraform.yml · test"] -->|on failure| DE["destroy"]
+    DO["docs<br/>terraform-docs drift"]
+    T["terraform.yml · test"] -->|failed or cancelled| DE["destroy"]
 ```
 
 | Workflow · Job | Description |
 | --- | --- |
 | `terraform.yml` · `init` | `terraform init` with the backend workspace key prefix. Caches `.terraform/providers` by `.terraform.lock.hcl`, saved from the default branch only. |
-| `terraform.yml` · `validate` | `terraform init -backend=false`, then `terraform validate` and `terraform fmt -recursive -check`. |
-| `terraform.yml` · `tflint` | `terraform init -backend=false`, then recursive `tflint` across all module call types. |
+| `terraform.yml` · `check` (`Validate`) | `terraform init -backend=false`, then `terraform validate` and `terraform fmt -recursive -check`. |
+| `terraform.yml` · `check` (`TFLint`) | `terraform init -backend=false`, then recursive `tflint` across all module call types. |
 | `terraform.yml` · `docs` | `terraform-docs` drift check for the root and every `modules/*`. |
 | `terraform.yml` · `test` | `go test` module suite with a configurable timeout. |
-| `terraform.yml` · `destroy` | Runs **only on test failure**, so a crashed test cannot strand real infrastructure. |
+| `terraform.yml` · `destroy` | Runs when the test fails or is cancelled, unless `destroy-on-failure` is `false`, so a crashed test cannot strand real infrastructure. |
 | `scan.yml` (`scan-type: config`, `config-type: terraform`) | Trivy IaC misconfiguration scan. |
 
-`terraform.yml` runs the checks (`init`, `validate`, `tflint`, `docs`) by default, with
+`terraform.yml` runs the checks (`init`, `check`, `docs`) by default, with
 `lint: true` and the required `state-name`. `test: true` runs the module test and its
 teardown; it provisions real infrastructure, so call it from its own workflow with
 `cancel-in-progress: false` and `lint: false`, as the

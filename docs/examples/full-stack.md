@@ -134,9 +134,9 @@ jobs:
       project-version: ${{ needs.init.outputs.tag }}
 ```
 
-Swap the `node-lint.yml` / `node-build.yml` pair for the `python-`, `golang-` or `java-`
-equivalent; nothing else in the shape changes. For Java, also set
-`enable-java-db: "true"` on `trivy-cache.yml`.
+Swap the `node-lint.yml` / `node-build.yml` pair for the `python-` or `golang-` equivalent;
+nothing else in the shape changes. For Java, use `java-build.yml`, drop the lint job and set
+`enable-java-db: true` on `trivy-cache.yml`.
 
 > [!IMPORTANT]
 > `pull-requests: read` is not optional. `init.yml` requests it, and a caller that omits it
