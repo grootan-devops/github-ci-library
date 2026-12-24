@@ -7,6 +7,51 @@ To upgrade, apply every section after your pinned version up to the target, olde
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns an existing project with the current standards) and **Verify**.
 
+## 2.1.0
+
+Python 3.12 projects stay on 3.12. The pinned toolkit image moved to `2.6.0`.
+
+### Required
+
+- **Convert the project's `.betterleaks.toml` or `.gitleaks.toml`, if it has one.** The secret scan runs on Betterleaks 2, which
+  refuses `allowlist`, `allowlists`, `entropy` and `secretGroup`: the scan fails with "unknown configuration fields". Write
+  exceptions as `prefilter` (whole files) or `filter` (single findings), before the first table:
+
+  ```toml
+  prefilter = '''
+  matchesAny(attributes["path"] ?? "", [`(^|/)testdata/`])
+  '''
+  filter = '''
+  finding.secret == "password"
+  || (finding.rule_id in ["generic-api-key"] && matchesAny(attributes["path"] ?? "", [`^docs/`]))
+  '''
+
+  [extend]
+  useDefault = true
+  ```
+
+  A rule with the id of a built-in one now replaces it completely. Check the file with
+  `betterleaks config check --config .betterleaks.toml` ([all changes](https://github.com/betterleaks/betterleaks/blob/v2.0.3/docs/v2_migration.md)).
+- **Replace entries of `.betterleaksignore` that name a commit and a file.** Only SHA-256 fingerprints of the secret itself count;
+  others are skipped with a warning, and their findings return in scans of the full history. For the findings that were
+  accepted before, copy `match.fingerprint` from
+  `betterleaks git . --config .betterleaks.toml --include merges --redact --output report.json`.
+- **Regenerate `chart/README.md`.** The toolkit moves helm-docs from 1.15.1 to 1.16.1, whose version is in the last line of the
+  file, so the chart docs check fails until then. Run the command
+  that the failed check prints, with helm-docs 1.16.1.
+
+### Recommended
+
+- A Python 3.14 project writes `3.14` in `.python-version`, without a patch version, so `uv` uses the toolkit's Python and
+  downloads none. Its image is built from `${PYTHON_314_MICRO_BASE_IMAGE}`.
+
+### Verify
+
+- A manual secret scan of the full history passes.
+- In such a project, the dependency job of `python-build.yml` names CPython 3.14 and shows no download of Python.
+- The toolkit brings uv 0.14.0, Node.js 26.15.1, Java 25.0.5.1, OpenTofu 1.13.13, hadolint 2.17.0, helm-docs 1.16.1, gosec 2.31.0, Biome 2.6.12, Betterleaks 2.0.3 and AWS CLI 2.44.8. New lint findings may appear.
+- The chart docs check passes.
+
 ## 2.0.0
 
 ### Required

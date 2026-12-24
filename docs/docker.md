@@ -47,7 +47,8 @@ Every image built by this platform adheres strictly to the **Packaging-Only Stan
    | --- | --- | --- |
    | **Java** | `JAVA_25_MICRO_BASE_IMAGE` | Minimal hardened Java 25 JRE runtime |
    | **Golang** | `MICRO_ROOT_BASE_IMAGE` | Distroless minimal root container for static binaries |
-   | **Python** | `PYTHON_312_MICRO_BASE_IMAGE` | Minimal Python 3.12 micro runtime |
+   | **Python 3.12** | `PYTHON_312_MICRO_BASE_IMAGE` | Minimal Python 3.12 micro runtime |
+   | **Python 3.14** | `PYTHON_314_MICRO_BASE_IMAGE` | Minimal Python 3.14 micro runtime |
    | **Node.js backend** | `NODE_JS_24_MICRO_BASE_IMAGE` | Minimal Node.js 24 micro runtime |
    | **Node.js frontend** | `NGINX_MICRO_BASE_IMAGE` | Non-root Nginx static SPA server |
    | **Multi-stage builder** | `TOOLKIT_BUILD_IMAGE` | The one build container, for a builder stage only. Every toolchain is baked into it. |
