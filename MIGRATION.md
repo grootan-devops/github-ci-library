@@ -9,7 +9,13 @@ Newer sections are split into **Required** (the upgrade breaks or misbehaves wit
 
 ## 2.1.0
 
-No migration is required. Python 3.12 projects stay on 3.12. The pinned toolkit image moved to `2.6.0`.
+Python 3.12 projects stay on 3.12. The pinned toolkit image moved to `2.6.0`.
+
+### Required
+
+- **Regenerate `chart/README.md`.** The toolkit moves helm-docs from 1.15.1 to 1.16.1, whose version is in the last line of the
+  file, so the chart docs check fails until then. Run the command
+  that the failed check prints, with helm-docs 1.16.1.
 
 ### Recommended
 
@@ -20,7 +26,7 @@ No migration is required. Python 3.12 projects stay on 3.12. The pinned toolkit 
 
 - In such a project, the dependency job of `python-build.yml` names CPython 3.14 and shows no download of Python.
 - The toolkit brings uv 0.14.0, Node.js 26.15.1, Java 25.0.5.1, OpenTofu 1.13.13, hadolint 2.17.0, helm-docs 1.16.1, gosec 2.31.0, Biome 2.6.12 and AWS CLI 2.44.8. New lint findings may appear.
-- A check that compares the generated chart docs still passes. Regenerate `chart/README.md` if the output of the new helm-docs differs.
+- The chart docs check passes.
 
 ## 2.0.0
 
