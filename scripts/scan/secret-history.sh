@@ -27,7 +27,7 @@ set -euo pipefail
 : "${HEAD_SHA?HEAD_SHA must be set}"
 
 # Without safe.directory git refuses the checkout as dubiously owned and
-# betterleaks scans zero bytes; it shells out to git, so pass it in the env.
+# the range checks below fail.
 export GIT_CONFIG_COUNT=1
 export GIT_CONFIG_KEY_0=safe.directory
 export GIT_CONFIG_VALUE_0="${GITHUB_WORKSPACE}"
@@ -49,7 +49,7 @@ if [[ "${GITHUB_EVENT_NAME}" == "pull_request" && "${FULL_HISTORY}" != "true" ]]
     echo "::warning title=Secret scan::Range ${BASE_SHA}..${HEAD_SHA} resolves to no commits. Scanning the full history instead."
   else
     SCAN_SCOPE="pull request range ${BASE_SHA}..${HEAD_SHA}"
-    RANGE_ARGS=(--log-opts "${BASE_SHA}..${HEAD_SHA}")
+    RANGE_ARGS=(--revision "${BASE_SHA}..${HEAD_SHA}")
   fi
 fi
 
@@ -63,7 +63,24 @@ else
 fi
 echo "SCAN_COMMITS=${COMMIT_COUNT}" >> "${GITHUB_ENV}"
 
-betterleaks git . "${RANGE_ARGS[@]}" \
-  --redact --verbose --no-banner --no-color --platform github --ignore-gitleaks-allow \
+# betterleaks loads the files of the project only when they are named.
+PROJECT_ARGS=()
+if [[ -z "${BETTERLEAKS_CONFIG:-}${BETTERLEAKS_CONFIG_TOML:-}" ]]; then
+  for CONFIG_FILE in .betterleaks.toml .gitleaks.toml; do
+    if [[ -f "${CONFIG_FILE}" ]]; then
+      PROJECT_ARGS+=(--config "${CONFIG_FILE}")
+      break
+    fi
+  done
+fi
+if [[ -z "${BETTERLEAKS_IGNORE_FILE:-}" && -f .betterleaksignore ]]; then
+  PROJECT_ARGS+=(--ignore-file .betterleaksignore)
+fi
+
+# Found secrets are never tried against their provider, whatever the environment
+# says. Merge commits are scanned too, for what a conflict resolution adds.
+betterleaks git . "${RANGE_ARGS[@]}" "${PROJECT_ARGS[@]}" \
+  --validate=false --analyze=false --include merges \
+  --redact --no-banner --no-color --platform github --no-allow-signatures \
   2>&1 | tee "${RUNNER_TEMP}/betterleaks.log"
 exit "${PIPESTATUS[0]}"

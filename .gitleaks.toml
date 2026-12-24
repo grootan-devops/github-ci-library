@@ -1,10 +1,8 @@
+filter = '''
+// Synthetic test fixtures
+(finding.rule_id in ["generic-password", "generic-api-key", "generic-username"] && matchesAny(attributes["path"] ?? "", [`^tests?/.*$`]))
+'''
+
 # betterleaks / gitleaks configuration.
 [extend]
 useDefault = true
-
-[[allowlists]]
-description = "Synthetic test fixtures"
-targetRules = ["generic-password", "generic-api-key", "generic-username"]
-paths = [
-  '''^tests?/.*$''',
-]
