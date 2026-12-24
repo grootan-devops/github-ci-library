@@ -207,9 +207,10 @@ jobs:
           MICRO_ROOT_BASE_IMAGE: grootantech/micro-root:1.2.4
           NGINX_MICRO_BASE_IMAGE: grootantech/micro-nginx:1.2.7
           PYTHON_312_MICRO_BASE_IMAGE: grootantech/micro-python-3-12:1.3.2
+          PYTHON_314_MICRO_BASE_IMAGE: grootantech/micro-python-3-14:1.0.0
           NODE_JS_24_MICRO_BASE_IMAGE: grootantech/micro-node-24:1.3.2
           JAVA_25_MICRO_BASE_IMAGE: grootantech/micro-java-25:1.4.2
-          TOOLKIT_BUILD_IMAGE: grootantech/toolkit:2.5.0
+          TOOLKIT_BUILD_IMAGE: grootantech/toolkit:2.6.0
         run: |
           set -euo pipefail
           {
@@ -218,6 +219,7 @@ jobs:
             echo "MICRO_ROOT_BASE_IMAGE=${REGISTRY}/${MICRO_ROOT_BASE_IMAGE}"
             echo "NGINX_MICRO_BASE_IMAGE=${REGISTRY}/${NGINX_MICRO_BASE_IMAGE}"
             echo "PYTHON_312_MICRO_BASE_IMAGE=${REGISTRY}/${PYTHON_312_MICRO_BASE_IMAGE}"
+            echo "PYTHON_314_MICRO_BASE_IMAGE=${REGISTRY}/${PYTHON_314_MICRO_BASE_IMAGE}"
             echo "NODE_JS_24_MICRO_BASE_IMAGE=${REGISTRY}/${NODE_JS_24_MICRO_BASE_IMAGE}"
             echo "JAVA_25_MICRO_BASE_IMAGE=${REGISTRY}/${JAVA_25_MICRO_BASE_IMAGE}"
             echo "TOOLKIT_BUILD_IMAGE=${REGISTRY}/${TOOLKIT_BUILD_IMAGE}"
@@ -387,7 +389,7 @@ jobs:
       contents: read
       packages: write
     container:
-      image: grootantech/toolkit:2.5.0
+      image: grootantech/toolkit:2.6.0
     steps:
       - name: Checkout CI Library
         uses: actions/checkout@v7

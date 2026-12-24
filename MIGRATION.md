@@ -7,6 +7,19 @@ To upgrade, apply every section after your pinned version up to the target, olde
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns an existing project with the current standards) and **Verify**.
 
+## 2.1.0
+
+No migration is required. Python 3.12 projects stay on 3.12. The pinned toolkit image moved to `2.6.0`.
+
+### Recommended
+
+- A Python 3.14 project writes `3.14` in `.python-version`, without a patch version, so `uv` uses the toolkit's Python and
+  downloads none. Its image is built from `${PYTHON_314_MICRO_BASE_IMAGE}`.
+
+### Verify
+
+- In such a project, the dependency job of `python-build.yml` names CPython 3.14 and shows no download of Python.
+
 ## 2.0.0
 
 ### Required

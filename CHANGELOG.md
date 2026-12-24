@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-24
+
+### Added
+
+- `docker.yml`: the build argument `PYTHON_314_MICRO_BASE_IMAGE`, `grootantech/micro-python-3-14:1.0.0`, next to the one for Python 3.12.
+
+### Changed
+
+- Updated [`grootantech/toolkit`](https://github.com/grootan-devops/toolkit) from `2.5.0` to `2.6.0` in every `container:` block and as `TOOLKIT_BUILD_IMAGE`. It adds Python 3.14: `python-build.yml` uses it without a download for a project whose `.python-version` or `requires-python` asks for 3.14. `python` and `python3` stay on 3.12.
+
 ## [2.0.0] - 2026-12-23
 
 ### Added
